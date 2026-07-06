@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building isotree wheels — a beginner's guide</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#ffffff; --ink:#1e293b; --muted:#64748b;
+    --brand:#2563eb; --brand-dark:#1d4ed8; --ok:#16a34a; --warn:#d97706;
+    --line:#e2e8f0; --code-bg:#0b1220; --code-ink:#e5e7eb; --chip:#eff6ff;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:#f1f5f9; color:var(--ink);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  header.hero{
+    background:linear-gradient(135deg,#1e3a8a,#2563eb);
+    color:#fff; padding:44px 20px 40px;
+  }
+  .wrap{max-width:900px; margin:0 auto; padding:0 20px}
+  header.hero .wrap{padding:0 20px}
+  header.hero h1{margin:0 0 8px; font-size:30px; line-height:1.2}
+  header.hero p{margin:0; opacity:.92; font-size:17px; max-width:640px}
+  .pill{display:inline-block; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.28);
+    padding:3px 10px; border-radius:999px; font-size:12.5px; margin-bottom:16px; letter-spacing:.02em}
+  main{padding:28px 0 80px}
+  section{background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:24px 26px; margin:20px 0; box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  h2{font-size:21px; margin:2px 0 14px; display:flex; align-items:center; gap:10px}
+  h2 .n{background:var(--brand); color:#fff; width:28px; height:28px; border-radius:8px;
+    display:inline-flex; align-items:center; justify-content:center; font-size:15px; flex:0 0 auto}
+  h3{font-size:16.5px; margin:22px 0 8px}
+  p{margin:10px 0}
+  a{color:var(--brand-dark)}
+  code{background:#eef2ff; color:#3730a3; padding:1.5px 6px; border-radius:5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13.5px}
+  pre{background:var(--code-bg); color:var(--code-ink); padding:16px 18px; border-radius:10px;
+    overflow-x:auto; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13.5px; line-height:1.55; margin:12px 0}
+  pre code{background:none; color:inherit; padding:0}
+  .muted{color:var(--muted)}
+  .lead{font-size:17px}
+  table{border-collapse:collapse; width:100%; margin:12px 0; font-size:14.5px}
+  th,td{border:1px solid var(--line); padding:8px 11px; text-align:left; vertical-align:top}
+  th{background:#f8fafc; font-weight:600}
+  .ok{color:var(--ok); font-weight:600}
+  .no{color:#dc2626; font-weight:600}
+  .callout{border-left:4px solid var(--brand); background:#f0f7ff; padding:12px 16px;
+    border-radius:8px; margin:16px 0}
+  .callout.warn{border-color:var(--warn); background:#fff7ed}
+  .callout.ok{border-color:var(--ok); background:#f0fdf4}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line); border-radius:12px; padding:16px 18px; background:#fbfdff}
+  .card h3{margin-top:0}
+  .toc{columns:2; font-size:14.5px}
+  @media(max-width:640px){.toc{columns:1}}
+  .toc a{display:block; padding:3px 0; text-decoration:none}
+  .step{display:flex; gap:12px; margin:14px 0}
+  .step .b{flex:0 0 auto; width:26px; height:26px; border-radius:50%; background:var(--chip);
+    color:var(--brand-dark); font-weight:700; display:flex; align-items:center; justify-content:center; font-size:14px}
+  .filemap{font-family:ui-monospace,Menlo,monospace; font-size:13px; line-height:1.9;
+    background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:14px 16px}
+  .filemap b{color:var(--brand-dark)}
+  .decoder span{display:inline-block; padding:4px 8px; border-radius:6px; margin:2px;
+    font-family:ui-monospace,Menlo,monospace; font-size:13px}
+  kbd{background:#f1f5f9; border:1px solid #cbd5e1; border-bottom-width:2px; border-radius:5px;
+    padding:1px 6px; font-size:12.5px; font-family:ui-monospace,Menlo,monospace}
+  footer{color:var(--muted); font-size:13.5px; text-align:center; padding:10px 20px 40px}
+  hr{border:none; border-top:1px solid var(--line); margin:22px 0}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="pill">isotree · pre-compiled wheels · no compiler needed</div>
+    <h1>Building <code style="background:rgba(255,255,255,.16);color:#fff">isotree</code> wheels for macOS &amp; Windows</h1>
+    <p class="lead">A plain-English guide for total beginners. What a “wheel” is, why Windows
+    wheels can’t be built on a Mac, and exactly which buttons to press to get them anyway.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <h2><span class="n">?</span>The 30-second summary</h2>
+    <p>Normally, installing <strong>isotree</strong> on Windows fails unless the user has a full C++ compiler
+    set up — which most locked-down work laptops forbid. The fix is to ship <strong>wheels</strong>:
+    pre-compiled packages that install in seconds with a plain <code>pip install</code> and need
+    <em>no</em> compiler and <em>no</em> conda.</p>
+    <div class="callout ok">
+      <strong>What’s already done in this branch:</strong>
+      <ul style="margin:8px 0 0">
+        <li>A <strong>working macOS (Apple Silicon) wheel</strong> is built and tested — it’s
+        multi-threaded and self-contained. See <code>build_wheels/wheelhouse/</code>.</li>
+        <li>A <strong>one-click cloud pipeline</strong> builds the Windows, Linux and Intel-Mac wheels
+        for you (you cannot build those on a Mac). See <a href="#ci">step 5</a>.</li>
+      </ul>
+    </div>
+    <div class="callout warn">
+      <strong>Can I build Windows wheels on my Mac?</strong> &nbsp;<span class="no">No.</span>
+      A wheel contains machine code for one specific operating system + chip. A Mac can only compile
+      Mac code. Windows and Linux wheels are built on real Windows/Linux machines — we rent them for
+      free from GitHub Actions. That’s <a href="#ci">step 5</a>.
+    </div>
+    <div class="toc" style="margin-top:8px">
+      <a href="#what">1 · What is a “wheel”, in plain English</a>
+      <a href="#matrix">2 · What we’re trying to produce</a>
+      <a href="#layout">3 · What’s in this branch</a>
+      <a href="#mac">4 · Build the macOS wheel on your Mac</a>
+      <a href="#ci">5 · Build Windows/Linux wheels in the cloud</a>
+      <a href="#use">6 · How to install &amp; use a wheel</a>
+      <a href="#faq">7 · FAQ &amp; troubleshooting</a>
+      <a href="#glossary">8 · Mini-glossary</a>
+    </div>
+  </section>
+
+  <section id="what">
+    <h2><span class="n">1</span>What is a “wheel”, in plain English</h2>
+    <p>isotree’s fast core is written in <strong>C++</strong>. C++ has to be <em>compiled</em> (translated
+    into machine code) before a computer can run it. There are two ways a user can get that:</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>😖 The old way — build from source</h3>
+        <p>When you run <code>pip install isotree</code>, pip downloads the C++ <em>source code</em> and tries
+        to compile it <em>on your machine</em>. That needs a compiler, the right libraries, and ~1 minute of
+        work. On most Windows work laptops it simply <strong>fails</strong>.</p>
+      </div>
+      <div class="card">
+        <h3>😌 The new way — install a wheel</h3>
+        <p>A <strong>wheel</strong> (a <code>.whl</code> file) is the code <em>already compiled</em> and zipped up.
+        <code>pip install</code> just unzips it. No compiler, a few seconds, works on locked-down machines.</p>
+      </div>
+    </div>
+    <h3>Reading a wheel’s filename</h3>
+    <p>The filename tells you exactly which machine it fits. For the one we built:</p>
+    <div class="decoder">
+      <span style="background:#eef2ff">isotree</span>
+      <span style="background:#e0f2fe">0.6.1.post10</span>
+      <span style="background:#dcfce7">cp312</span>
+      <span style="background:#dcfce7">cp312</span>
+      <span style="background:#fee2e2">macosx_11_0_arm64</span>
+      <span style="background:#f1f5f9">.whl</span>
+    </div>
+    <table>
+      <tr><th>Part</th><th>Meaning</th></tr>
+      <tr><td><code>isotree</code></td><td>package name</td></tr>
+      <tr><td><code>0.6.1.post10</code></td><td>isotree version</td></tr>
+      <tr><td><code>cp312</code></td><td>CPython <strong>3.12</strong> (cp313 = 3.13, cp314 = 3.14)</td></tr>
+      <tr><td><code>macosx_11_0_arm64</code></td><td>macOS 11+, <strong>Apple Silicon</strong> (arm64). Intel Macs say <code>x86_64</code>; Windows says <code>win_amd64</code>.</td></tr>
+    </table>
+    <p class="muted">Because there’s one wheel per OS + chip + Python version, the full set has many files —
+    that’s why we automate it (<a href="#ci">step 5</a>).</p>
+  </section>
+
+  <section id="matrix">
+    <h2><span class="n">2</span>What we’re trying to produce</h2>
+    <p>The goal from the proposal: a wheel for every combination below, for Python <strong>3.12, 3.13 and 3.14</strong>.</p>
+    <table>
+      <tr><th>Operating system</th><th>Chips</th><th>Can build on your Mac?</th><th>How it gets built</th></tr>
+      <tr><td>macOS</td><td>Apple Silicon (arm64)</td><td class="ok">Yes ✓ (this one is done)</td><td>local script + cloud</td></tr>
+      <tr><td>macOS</td><td>Intel (x86_64)</td><td class="no">Not practically</td><td>cloud pipeline</td></tr>
+      <tr><td>Windows</td><td>amd64, arm64</td><td class="no">No</td><td>cloud pipeline</td></tr>
+      <tr><td>Linux (Ubuntu/CentOS)</td><td>amd64, arm64</td><td class="no">No</td><td>cloud pipeline</td></tr>
+    </table>
+    <p>We deliberately use <strong>pip wheels only</strong> — no conda / miniconda dependency, as requested.</p>
+  </section>
+
+  <section id="layout">
+    <h2><span class="n">3</span>What’s in this branch</h2>
+    <p>These files were added to the <strong>isotree</strong> source repo on the
+    <code>isotree-bin</code> branch — the wheels are built from the repo’s own C++ source:</p>
+    <div class="filemap">
+      <b>build_wheels/</b><br>
+      ├── <b>wheelhouse/</b><br>
+      │&nbsp;&nbsp;&nbsp;├── isotree-0.6.1.post10-cp312-cp312-macosx_11_0_arm64.whl &nbsp;<span class="muted">← the built macOS wheel</span><br>
+      │&nbsp;&nbsp;&nbsp;└── build.log &nbsp;<span class="muted">← record of how it was built</span><br>
+      ├── <b>scripts/</b><br>
+      │&nbsp;&nbsp;&nbsp;├── build_macos_wheel.sh &nbsp;<span class="muted">← builds the Mac wheel (step 4)</span><br>
+      │&nbsp;&nbsp;&nbsp;└── smoke_test.py &nbsp;<span class="muted">← checks a wheel actually works</span><br>
+      └── <b>docs/</b>index.html &nbsp;<span class="muted">← this page</span><br>
+      <br>
+      <b>.github/workflows/</b>build-wheels.yml &nbsp;<span class="muted">← the cloud pipeline (step 5)</span>
+    </div>
+  </section>
+
+  <section id="mac">
+    <h2><span class="n">4</span>Build the macOS wheel on your Mac</h2>
+    <p class="muted">Already done once — the finished wheel is in <code>wheelhouse/</code>. Here’s how to
+    rebuild it from this repo’s source (e.g. after changing the C++ code). This builds <em>only</em> the Mac wheel for the chip in
+    your Mac and the Python you run it with.</p>
+
+    <div class="step"><div class="b">1</div><div>
+      <strong>Install the OpenMP runtime once</strong> (this is what makes isotree multi-threaded / fast).
+      It needs <a href="https://brew.sh">Homebrew</a>:
+      <pre><code>brew install libomp</code></pre>
+      <span class="muted">Without it the wheel still works but runs on a single core, and you’ll see a
+      “built without multi-threading” warning.</span>
+    </div></div>
+
+    <div class="step"><div class="b">2</div><div>
+      <strong>Run the build script</strong> from the repo root:
+      <pre><code>bash build_wheels/scripts/build_macos_wheel.sh</code></pre>
+      It creates an isolated environment, compiles isotree from source, and bundles the native
+      libraries <em>into</em> the wheel so it runs on any Mac — no Homebrew needed by the end user.
+      The finished <code>.whl</code> lands in <code>build_wheels/wheelhouse/</code>.
+    </div></div>
+
+    <div class="step"><div class="b">3</div><div>
+      <strong>Check it works:</strong>
+      <pre><code>python -m pip install numpy scipy pandas
+python -m pip install build_wheels/wheelhouse/isotree-*.whl
+python build_wheels/scripts/smoke_test.py</code></pre>
+      You should see <code>SMOKE TEST PASSED</code> and <code>multi-threading: enabled</code>.
+    </div></div>
+
+    <div class="callout">
+      <strong>Portable vs. fastest.</strong> By default the script builds a <em>portable</em> wheel that runs on
+      any Mac of your chip type. To instead tune it to <em>this exact machine</em> (a bit faster, not shareable):
+      <code>NATIVE=1 bash build_wheels/scripts/build_macos_wheel.sh</code>
+    </div>
+  </section>
+
+  <section id="ci">
+    <h2><span class="n">5</span>Build Windows/Linux/Intel-Mac wheels in the cloud</h2>
+    <p>This is how you get every wheel you <em>can’t</em> build on your Mac. The file
+    <code>.github/workflows/build-wheels.yml</code> tells GitHub to spin up real Windows, Linux and
+    Mac machines, build all the wheels, test each one, and hand them back to you in a single zip.
+    It’s set to <strong>manual trigger only</strong>, so it never runs by itself.</p>
+
+    <div class="step"><div class="b">1</div><div><strong>Push this branch to GitHub</strong> (any GitHub account, free tier is fine):
+      <pre><code>git push -u origin isotree-bin</code></pre></div></div>
+    <div class="step"><div class="b">2</div><div>On github.com, open your repo and click the <strong>“Actions”</strong> tab.</div></div>
+    <div class="step"><div class="b">3</div><div>In the left sidebar choose <strong>“Build wheels”</strong>, then click
+      <strong>“Run workflow”</strong> (top-right) → <strong>Run workflow</strong>. (Optionally type a specific isotree
+      version; blank = latest.)</div></div>
+    <div class="step"><div class="b">4</div><div>Wait ~15–25 minutes. When the run turns green, scroll to the bottom of the run
+      page and download the artifact named <strong><code>isotree-bin-ALL</code></strong> — a <kbd>.zip</kbd> with every wheel inside.</div></div>
+
+    <div class="callout warn">
+      <strong>Heads-up on the two ARM runners.</strong> The pipeline uses GitHub’s
+      <code>windows-11-arm</code> and <code>ubuntu-24.04-arm</code> machines for the arm64 wheels. These are
+      available on github.com; if your account/org hasn’t enabled them, just delete those two lines from the
+      <code>matrix</code> in the workflow and the rest will still build.
+    </div>
+    <p class="muted">Under the hood the pipeline uses <a href="https://cibuildwheel.pypa.io">cibuildwheel</a>,
+    the same tool NumPy, SciPy and pandas use to ship their wheels.</p>
+  </section>
+
+  <section id="use">
+    <h2><span class="n">6</span>How to install &amp; use a wheel</h2>
+    <p>Give a user the right <code>.whl</code> for their machine (or publish them). They install with plain pip —
+    no compiler, no conda:</p>
+    <pre><code># isotree needs these at run time (it doesn't pull them automatically):
+python -m pip install numpy scipy pandas
+
+# then just point pip at the wheel file:
+python -m pip install isotree-0.6.1.post10-cp312-cp312-macosx_11_0_arm64.whl</code></pre>
+    <p>Then in Python:</p>
+    <pre><code>import numpy as np
+from isotree import IsolationForest
+
+X = np.random.default_rng(0).normal(size=(1000, 8))
+model = IsolationForest(ntrees=200, nthreads=-1)   # -1 = use all CPU cores
+model.fit(X)
+anomaly_scores = model.predict(X)   # higher = more anomalous</code></pre>
+    <div class="callout"><strong>Note:</strong> upstream isotree doesn’t list <code>numpy</code>/<code>scipy</code>/<code>pandas</code>
+    as automatic dependencies, so install them yourself (once) as shown above.</div>
+  </section>
+
+  <section id="faq">
+    <h2><span class="n">7</span>FAQ &amp; troubleshooting</h2>
+
+    <h3>“Attempting to use more than 1 thread, but package was built without multi-threading”</h3>
+    <p>The wheel was compiled without OpenMP. On a Mac: run <code>brew install libomp</code> and rebuild
+    (step 4). The wheel in this branch already has multi-threading, so you won’t see this.</p>
+
+    <h3>Why is the Python I have from “miniforge”? Isn’t that conda?</h3>
+    <p>miniforge just happens to be the Python interpreter installed on this machine. The wheel it produces
+    is a <strong>standard pip wheel</strong> — the build script bundles the needed libraries in, so the result
+    has no conda dependency and installs with plain pip anywhere. No miniconda is required to <em>use</em> it.</p>
+
+    <h3>Can’t I just cross-compile Windows from my Mac?</h3>
+    <p>In theory, in practice no — you’d also need to <em>test</em> on Windows, and the toolchains fight you.
+    Using GitHub’s real Windows machines (step 5) is faster, free, and how the pros do it.</p>
+
+    <h3>“This wheel is not supported on this platform”</h3>
+    <p>You’re using the wrong wheel for your machine or Python version. Match the filename to your OS, chip,
+    and Python (see the <a href="#what">decoder in step 1</a>). e.g. Python 3.13 needs a <code>cp313</code> wheel.</p>
+
+    <h3>Do I have to make a pull request to isotree?</h3>
+    <p>No. Everything here lives on the <code>isotree-bin</code> branch. Sharing the wheels or publishing them
+    to PyPI later is entirely optional and independent of the isotree maintainer.</p>
+  </section>
+
+  <section id="glossary">
+    <h2><span class="n">8</span>Mini-glossary</h2>
+    <table>
+      <tr><th>Term</th><th>Plain meaning</th></tr>
+      <tr><td><strong>Compile</strong></td><td>Translate human-written C++ into machine code the CPU runs.</td></tr>
+      <tr><td><strong>Wheel (.whl)</strong></td><td>A pre-compiled, zipped Python package. Installs in seconds.</td></tr>
+      <tr><td><strong>pip</strong></td><td>Python’s standard installer. <code>pip install X</code>.</td></tr>
+      <tr><td><strong>OpenMP / libomp</strong></td><td>The library that lets isotree use many CPU cores at once (“multi-threading”).</td></tr>
+      <tr><td><strong>delocate / auditwheel / delvewheel</strong></td><td>Tools that copy needed native libraries <em>into</em> a wheel so it’s self-contained.</td></tr>
+      <tr><td><strong>cibuildwheel</strong></td><td>Automation that builds wheels for every OS/Python combo on cloud machines.</td></tr>
+      <tr><td><strong>GitHub Actions</strong></td><td>Free cloud machines that run your workflow when you click “Run”.</td></tr>
+      <tr><td><strong>arm64 / x86_64 (amd64)</strong></td><td>The two common CPU families. Apple Silicon = arm64; most Windows/Intel = x86_64.</td></tr>
+    </table>
+  </section>
+
+  <footer>
+    Generated for the “Fast and multi-threaded Isolation Forest for everyone” proposal ·
+    wheels only, no conda · branch <code>isotree-bin</code>
+  </footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Local, machine-specific build environment (recreated by the build script)
+.build-venv/
+
+# Intermediate wheel before native libraries are bundled in (build artifact)
+wheelhouse/_raw/

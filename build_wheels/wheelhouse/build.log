@@ -1,0 +1,37 @@
+==> macOS wheel builder for isotree (from local source)
+    Source : /Users/b42549592/Documents/GitHub/isotree
+    Python : Python 3.12.10  (arm64)
+    Output : /Users/b42549592/Documents/GitHub/isotree/build_wheels/scripts/../wheelhouse
+    OpenMP : libomp found at /opt/homebrew/opt/libomp -> multi-threaded build
+    Tuning : portable (baseline CPU; runs on any arm64 Mac)
+==> Creating build virtual environment
+==> Installing build tooling (pip, wheel, delocate)
+==> Compiling /Users/b42549592/Documents/GitHub/isotree from source (this can take a minute)
+Processing ./.
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: isotree
+  Building wheel for isotree (pyproject.toml): started
+  Building wheel for isotree (pyproject.toml): finished with status 'done'
+  Created wheel for isotree: filename=isotree-0.6.1.post10-cp312-cp312-macosx_11_0_arm64.whl size=1472651 sha256=83d0272c53370d40d152f544a38d03506614d8caf129dd36ab076c62b97194f1
+  Stored in directory: /private/var/folders/fs/82bd0hsx471_k9szfcq20xrh0000gn/T/pip-ephem-wheel-cache-aicv5bj4/wheels/36/37/82/f5bcce1df0a5ad2544cdd00db70221217b9ea797e3314554ee
+Successfully built isotree
+==> Repairing wheel with delocate (bundling native libraries)
+INFO:delocate.delocating:Copying library /Users/b42549592/miniforge3/lib/libomp.dylib to isotree/.dylibs/libomp.dylib
+INFO:delocate.delocating:Copying library /Users/b42549592/miniforge3/lib/libc++.1.0.dylib to isotree/.dylibs/libc++.1.0.dylib
+INFO:delocate.delocating:Modifying install name in isotree/_cpp_interface.cpython-312-darwin.so from @rpath/libc++.1.dylib to @loader_path/.dylibs/libc++.1.0.dylib
+INFO:delocate.delocating:Modifying install name in isotree/_cpp_interface.cpython-312-darwin.so from @rpath/libomp.dylib to @loader_path/.dylibs/libomp.dylib
+INFO:delocate.tools:Sanitize: Deleting rpath '/Users/b42549592/miniforge3/lib' from '/private/var/folders/fs/82bd0hsx471_k9szfcq20xrh0000gn/T/tmppnxabfaj/wheel/isotree/_cpp_interface.cpython-312-darwin.so'
+INFO:delocate.delocating:Output:/Users/b42549592/Documents/GitHub/isotree/build_wheels/wheelhouse/isotree-0.6.1.post10-cp312-cp312-macosx_11_0_arm64.whl
+Fixing: /Users/b42549592/Documents/GitHub/isotree/build_wheels/scripts/../wheelhouse/_raw/isotree-0.6.1.post10-cp312-cp312-macosx_11_0_arm64.whl
+Copied to package .dylibs directory:
+  /Users/b42549592/miniforge3/lib/libc++.1.0.dylib
+  /Users/b42549592/miniforge3/lib/libomp.dylib
+
+==> Done. Portable wheel(s) written to:
+/Users/b42549592/Documents/GitHub/isotree/build_wheels/scripts/../wheelhouse/isotree-0.6.1.post10-cp312-cp312-macosx_11_0_arm64.whl
+    (multi-threaded: bundled libomp)

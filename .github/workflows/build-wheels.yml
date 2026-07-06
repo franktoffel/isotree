@@ -1,0 +1,109 @@
+# Build isotree wheels for every platform, architecture and Python version,
+# straight from THIS repository's source.
+# ------------------------------------------------------------------------------
+# This is the "automated machinery" that lets anyone `pip install` isotree with
+# NO compiler and NO conda. It runs on GitHub's cloud machines (real Windows,
+# Linux and macOS) and produces ready-to-install wheels.
+#
+# You CANNOT build Windows or Linux wheels on a Mac. That is the whole reason this
+# file exists: GitHub gives us native Windows and Linux machines for free.
+#
+# HOW TO RUN IT:
+#   1. Push this branch (isotree-bin) to your fork on GitHub.
+#   2. Open the repo -> "Actions" tab.
+#   3. Pick "Build wheels" -> click "Run workflow".
+#   4. Wait ~15-25 min, then download the "isotree-wheels-ALL" artifact at the
+#      bottom of the run: a .zip containing every wheel.
+#
+# It is "workflow_dispatch" (manual) only, so it never runs on its own.
+
+name: Build wheels
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build_wheels:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # ---- Windows -------------------------------------------------------
+          - { os: windows-latest,   name: "Windows x86-64",       cibw_archs: "AMD64"   }
+          - { os: windows-11-arm,   name: "Windows ARM64",        cibw_archs: "ARM64"   }
+          # ---- macOS ---------------------------------------------------------
+          - { os: macos-13,         name: "macOS Intel (x86-64)", cibw_archs: "x86_64"  }
+          - { os: macos-14,         name: "macOS Apple Silicon",  cibw_archs: "arm64"   }
+          # ---- Linux ---------------------------------------------------------
+          - { os: ubuntu-latest,    name: "Linux x86-64",         cibw_archs: "x86_64"  }
+          - { os: ubuntu-24.04-arm, name: "Linux ARM64",          cibw_archs: "aarch64" }
+
+    steps:
+      - name: Check out this repo (with the robin_map submodule)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive     # isotree needs src/robinmap
+
+      - name: Build wheels with cibuildwheel
+        # cibuildwheel spins up an isolated build for each Python version, compiles
+        # the C++ extension from THIS checkout, then "repairs" each wheel by
+        # bundling its native libraries (OpenMP runtime, C++ runtime) INSIDE it:
+        #   * Linux  -> auditwheel  (bundles libgomp -> manylinux wheel)
+        #   * macOS  -> delocate    (bundles libomp + libc++)
+        #   * Windows-> delvewheel  (bundles required DLLs)
+        # We install the latest cibuildwheel so Python 3.14 is supported; pin this
+        # to an exact version once you have a known-good build.
+        run: |
+          python -m pip install --upgrade cibuildwheel
+          python -m cibuildwheel . --output-dir wheelhouse
+        shell: bash
+        env:
+          # Which Python versions to build for (3.12-3.14, per the proposal).
+          CIBW_BUILD: "cp312-* cp313-* cp314-*"
+          # Only glibc Linux (Ubuntu/CentOS). Skip Alpine/musl to match the proposal.
+          CIBW_SKIP: "*-musllinux*"
+          CIBW_ARCHS: ${{ matrix.cibw_archs }}
+          # Build a PORTABLE binary: never tune to the exact build machine's CPU or
+          # the wheel would crash on other users' processors. isotree's setup.py
+          # reads DONT_SET_MARCH and skips -march=native.
+          CIBW_ENVIRONMENT: "DONT_SET_MARCH=1"
+          # macOS needs the OpenMP runtime; Homebrew provides it and isotree finds
+          # it automatically via `brew --prefix libomp`.
+          CIBW_BEFORE_ALL_MACOS: "brew install libomp"
+          # Smoke-test every wheel (isotree doesn't declare these as deps).
+          CIBW_TEST_REQUIRES: "numpy scipy pandas"
+          CIBW_TEST_COMMAND: >-
+            python -c "import numpy as np; from isotree import IsolationForest;
+            X=np.vstack([np.random.default_rng(0).normal(size=(500,8)), np.full((1,8),9.0)]);
+            m=IsolationForest(ntrees=100, nthreads=2).fit(X);
+            assert int(np.argmax(m.predict(X)))==500;
+            print('wheel smoke-test OK')"
+          CIBW_BUILD_VERBOSITY: "1"
+
+      - name: Upload this platform's wheels
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.os }}-${{ matrix.cibw_archs }}
+          path: ./wheelhouse/*.whl
+
+  # Collect every platform's wheels into ONE downloadable artifact.
+  collect:
+    name: Collect all wheels
+    needs: build_wheels
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all per-platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: wheels-*
+          merge-multiple: true
+      - name: List the full wheel set
+        run: ls -la dist
+      - name: Upload combined artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: isotree-wheels-ALL
+          path: dist/*.whl
