@@ -46,3 +46,4 @@ isotree/cpp_interface.h
 example/*.json
 
 crash.py
+.DS_Store
